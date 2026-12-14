@@ -915,9 +915,12 @@ async function bulkUpdate(){
  try{
   // Use the existing compute() / releasedValue() rules, without changing other columns.
   // Each row is updated independently so failed records can be reported accurately.
+  // Use the UAE calendar date for all newly cleared transactions in this batch.
+  const clearedToday=target==='Cleared'?new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dubai',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).reduce((a,p)=>(a[p.type]=p.value,a),{}):null;
   for(const original of changed){
    const proposed=compute({...original,status:target});
    const patch={status:proposed.status,released_amount:proposed.released_amount};
+   if(clearedToday)patch.cleared_date=clearedToday.year+'-'+clearedToday.month+'-'+clearedToday.day;
    try{
     const result=await sb.from('transactions').update(patch).eq('id',original.id).eq('archived',0).select('id').maybeSingle();
     if(result.error)throw result.error;
